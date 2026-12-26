@@ -1,0 +1,69 @@
+# Everything lives in its own project, network and volumes. Only the load balancer has a port, on localhost.
+x-app: &app
+  image: ${IMAGE:-salon-app}:${TAG}
+  env_file: .env
+  environment: { RELEASE: "${TAG}" }
+  restart: unless-stopped
+  init: false
+  mem_limit: 512m
+  cpus: 1.5
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  stop_grace_period: 30s
+  logging: &log { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+  healthcheck: { test: ["CMD", "/health.sh"], interval: 10s, timeout: 8s, start_period: 25s, retries: 3 }
+services:
+  app_a: { <<: *app }
+  app_b: { <<: *app }
+  worker:
+    <<: *app
+    command: ["node", "--require", "./dist/otel.js", "dist/worker.js"]
+    healthcheck: { test: ["CMD", "/health.sh", "worker"], interval: 20s, timeout: 8s, start_period: 25s, retries: 3 }
+  lb:
+    image: haproxy:3.0-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:${HOST_PORT}:8080"]
+    volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    mem_limit: 96m
+    cpus: 0.5
+    logging: *log
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}", POSTGRES_DB: salon }
+    command: postgres -c shared_buffers=256MB -c effective_cache_size=768MB -c max_connections=80 -c log_min_duration_statement=500
+    volumes: ["db:/var/lib/postgresql/data"]
+    shm_size: 256m
+    mem_limit: 1g
+    cpus: 2
+    logging: *log
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres -d salon"], interval: 5s, timeout: 5s, retries: 20 }
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save "" --maxmemory 128mb --maxmemory-policy allkeys-lru
+    mem_limit: 192m
+    cpus: 0.5
+    logging: *log
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20 }
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: { PGPASSWORD: "${POSTGRES_PASSWORD}" }
+    volumes: ["./backups:/backups", "./backup.sh:/backup.sh:ro"]
+    command: ["sh", "/backup.sh"]
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *log
+  traces:
+    image: jaegertracing/jaeger:2.4.0
+    restart: unless-stopped
+    profiles: [tracing]
+    ports: ["127.0.0.1:${TRACE_PORT:-4410}:16686"]
+    mem_limit: 384m
+    cpus: 0.5
+    logging: *log
+volumes:
+  db:

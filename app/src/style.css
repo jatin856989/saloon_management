@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
+
+:root {
+  color-scheme: light;
+  --accent: #b3123f;
+  --bg: #f5f3f6; --card: #ffffff; --ink: #1b1420; --mute: #6a6170; --line: #e3dee6; --soft: #ece8ef;
+  --good: #14703f; --warn: #8a5300; --bad: #b3261e;
+  --on-accent: #ffffff;
+  --accent-ink: var(--accent);
+  --tint: color-mix(in oklab, var(--accent) 9%, var(--card));
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #131015; --card: #1e1a21; --ink: #f3eff5; --mute: #a79dad; --line: #352f39; --soft: #2a252e;
+    --good: #5fcf92; --warn: #eab35c; --bad: #ff8a80;
+    --accent-ink: color-mix(in oklab, var(--accent) 45%, #ffffff);
+    --tint: color-mix(in oklab, var(--accent) 26%, var(--card));
+  }
+}
+@theme inline {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --color-accent: var(--accent); --color-accent-ink: var(--accent-ink); --color-on-accent: var(--on-accent); --color-tint: var(--tint);
+  --color-bg: var(--bg); --color-card: var(--card); --color-ink: var(--ink); --color-mute: var(--mute); --color-line: var(--line); --color-soft: var(--soft);
+  --color-good: var(--good); --color-warn: var(--warn); --color-bad: var(--bad);
+}
+@layer base {
+  html { background: var(--bg); -webkit-tap-highlight-color: transparent; }
+  body { font-family: var(--font-sans); color: var(--ink); font-size: 16px; line-height: 1.5; min-height: 100dvh; overscroll-behavior-y: none; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
+  button, a, [role='button'] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+  input, select, textarea { font-size: 16px; } /* smaller makes iPhones zoom in */
+  dialog { color: inherit; }
+}
+@utility nail { border-radius: 50% 50% 18% 18% / 36% 36% 12% 12%; } /* the shape of a painted nail: our one signature */
+@utility num { font-variant-numeric: tabular-nums; }
+@utility field { @apply w-full min-h-12 rounded-xl border border-line bg-card px-3.5 py-2.5 text-ink placeholder:text-mute/70 focus:border-accent-ink focus:outline-none focus:ring-2 focus:ring-accent/25; }
+@utility no-bar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+
+.skeleton { background: linear-gradient(100deg, var(--soft) 40%, var(--line) 50%, var(--soft) 60%) 0 0 / 220% 100%; animation: sheen 1.3s linear infinite; }
+@keyframes sheen { to { background-position: -220% 0; } }
+
+dialog.sheet { margin: auto auto 0; width: 100%; max-width: 34rem; max-height: 92dvh; border-radius: 24px 24px 0 0; background: var(--card); padding: 0; animation: rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+dialog.sheet::backdrop { background: rgb(15 8 18 / 0.5); }
+@media (min-width: 640px) { dialog.sheet { margin: auto; border-radius: 24px; } }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+
+::view-transition-old(root) { animation: 0.12s ease-in both fade-out; }
+::view-transition-new(root) { animation: 0.2s ease-out both fade-in; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; } }
+@media print { body * { visibility: hidden; } .print, .print * { visibility: visible; } .print { position: absolute; inset: 0; } @page { margin: 12mm; } }
