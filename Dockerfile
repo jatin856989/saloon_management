@@ -1,11 +1,11 @@
-FROM node:22-alpine AS app
+FROM node:26-alpine AS app
 WORKDIR /app
 COPY app/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY app/ ./
 RUN npx tsc --noEmit && npm run build
 
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /srv
 COPY server/package*.json ./
 RUN npm ci --no-audit --no-fund
@@ -13,7 +13,7 @@ COPY server/tsconfig.json ./
 COPY server/src ./src
 RUN npm run build
 
-FROM node:22-alpine
+FROM node:26-alpine
 RUN apk add --no-cache ttf-dejavu fontconfig tini
 WORKDIR /srv
 ENV NODE_ENV=production APP_DIST=/srv/app-dist
